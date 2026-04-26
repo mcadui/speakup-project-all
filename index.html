@@ -1,13 +1,679 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>speakup-project-all</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SpeakUp – A1–A2 English Speaking Practice</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+  :root {
+    --bg: #0e0f14;
+    --surface: #16181f;
+    --surface2: #1e2028;
+    --border: #2a2d38;
+    --accent: #6ee7c7;
+    --accent2: #a78bfa;
+    --user-bg: #1f2d45;
+    --alex-bg: #1a1e2a;
+    --text: #e8eaf0;
+    --muted: #7a7f96;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 700px;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+    height: 92vh;
+    max-height: 800px;
+  }
+
+  .header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent2); }
+
+  .badge {
+    background: rgba(110,231,199,0.12);
+    border: 1px solid rgba(110,231,199,0.25);
+    color: var(--accent);
+    font-size: 0.63rem;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .lesson-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .lesson-tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    padding: 5px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tab:hover { border-color: var(--accent); color: var(--text); }
+  .tab.active {
+    background: rgba(110,231,199,0.12);
+    border-color: rgba(110,231,199,0.4);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .lesson-bar {
+    padding: 9px 20px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+  .pill strong { color: var(--text); font-weight: 500; }
+
+  .chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+  .chat::-webkit-scrollbar { width: 4px; }
+  .chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 82%;
+    animation: fadeUp 0.25s ease forwards;
+    opacity: 0;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.alex { align-self: flex-start; align-items: flex-start; }
+
+  .sender {
+    font-size: 0.67rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+  }
+  .msg.user .sender { color: var(--accent2); }
+  .msg.alex .sender { color: var(--accent); }
+
+  .bubble {
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+  }
+  .msg.user .bubble {
+    background: var(--user-bg);
+    border: 1px solid rgba(167,139,250,0.2);
+    border-bottom-right-radius: 4px;
+  }
+  .msg.alex .bubble {
+    background: var(--alex-bg);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+
+  .feedback-block {
+    background: var(--surface2);
+    border: 1px solid rgba(110,231,199,0.25);
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 0.81rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    color: var(--text);
+    align-self: stretch;
+    animation: fadeUp 0.3s ease forwards;
+    opacity: 0;
+  }
+  .feedback-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .typing {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 10px 14px;
+    background: var(--alex-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    border-bottom-left-radius: 4px;
+    width: fit-content;
+  }
+  .typing span {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+    opacity: 0.5;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%,60%,100% { transform: translateY(0); opacity: 0.5; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  .input-area {
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .input-wrap { flex: 1; }
+
+  textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    resize: none;
+    outline: none;
+    min-height: 44px;
+    max-height: 120px;
+    transition: border-color 0.2s;
+    line-height: 1.5;
+  }
+  textarea:focus { border-color: rgba(110,231,199,0.4); }
+  textarea::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    color: #0e0f14;
+  }
+  .send-btn:hover:not(:disabled) { background: #8cf0d8; transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .send-btn svg { width: 18px; height: 18px; }
+
+  .end-btn {
+    padding: 8px 13px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.73rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    height: 44px;
+  }
+  .end-btn:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); }
+  .end-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .char-hint {
+    font-size: 0.66rem;
+    color: var(--muted);
+    text-align: center;
+    padding: 5px 14px 8px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">Speak<span>Up</span></div>
+      <div class="badge">A1–A2 English</div>
+    </div>
+    <div class="lesson-tabs" id="tabs"></div>
+  </div>
+  <div class="lesson-bar" id="lessonBar"></div>
+  <div class="chat" id="chat"></div>
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="inputBox" rows="1" placeholder="Type your answer in English..."></textarea>
+    </div>
+    <button class="end-btn" id="endBtn">End &amp; Feedback</button>
+    <button class="send-btn" id="sendBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+  <div class="char-hint">Enter to send · Shift+Enter for new line</div>
+</div>
+
+<script>
+const LESSONS = {
+  lesson1: {
+    title: "More About Me",
+    topic: "Preferences and free time",
+    setting: "University cafeteria",
+    studentRole: "new classmate",
+    grammar: "I like / I don't like / I watch / I listen to",
+    vocab: ["movies","music","watch","listen","play","action","comedy","pop","rock"],
+    flow: ["Talk about movies","Talk about music","Talk about free time","Talk about frequency"],
+    opening: "Hi! I'm Alex. I like movies. Do you like movies?"
+  },
+  lesson2: {
+    title: "Shopping List",
+    topic: "Food and shopping",
+    setting: "At home planning a party",
+    studentRole: "friend",
+    grammar: "there is / there are / some / any",
+    vocab: ["food","milk","eggs","bread","some","any","buy","need"],
+    flow: ["Check what food you have","Decide what you need","Make a list","Talk about quantities"],
+    opening: "Hey! Let's plan our party. What food do we have?"
+  },
+  lesson3: {
+    title: "At the Restaurant",
+    topic: "Ordering food",
+    setting: "Restaurant",
+    studentRole: "customer",
+    grammar: "I'd like / Could I have / Would you like",
+    vocab: ["menu","order","food","drink","chicken","water","bill","table"],
+    flow: ["Greeting and seating","Look at menu","Order food","Ask for bill"],
+    opening: "Hello! Welcome to the restaurant. Are you ready to order?"
+  },
+  lesson4: {
+    title: "Gadgets",
+    topic: "Comparing things",
+    setting: "Talking about technology",
+    studentRole: "buyer",
+    grammar: "comparatives and superlatives",
+    vocab: ["phone","laptop","cheap","expensive","big","small","better","best"],
+    flow: ["What device you want","Compare options","Talk about features","Choose one"],
+    opening: "Hey! Do you want to buy a new phone?"
+  },
+  lesson5: {
+    title: "Life Changes",
+    topic: "Future plans",
+    setting: "Coffee shop",
+    studentRole: "friend",
+    grammar: "going to / will",
+    vocab: ["future","plan","study","work","travel","move","next year"],
+    flow: ["Summer plans","After school","Dream job","Where to live"],
+    opening: "What are you going to do this summer?"
+  },
+  lesson6: {
+    title: "Let's Travel",
+    topic: "Hotel booking",
+    setting: "Hotel phone call",
+    studentRole: "guest",
+    grammar: "I'd like to / questions",
+    vocab: ["hotel","room","book","night","price","reservation","check-in"],
+    flow: ["Ask for rooms","Choose dates","Ask price","Confirm booking"],
+    opening: "Hello! How can I help you with your reservation?"
+  },
+  lesson7: {
+    title: "A Terrible Headache",
+    topic: "Health",
+    setting: "Doctor office",
+    studentRole: "patient",
+    grammar: "should / shouldn't",
+    vocab: ["headache","doctor","pain","medicine","rest","water","sick"],
+    flow: ["Describe problem","Answer questions","Get advice","Confirm instructions"],
+    opening: "Hello, I am Dr. Alex. How do you feel?"
+  },
+  lesson8: {
+    title: "Do's and Don'ts at Work",
+    topic: "Rules",
+    setting: "Workplace",
+    studentRole: "employee",
+    grammar: "must / mustn't / can / can't",
+    vocab: ["rules","work","must","can","safety","badge","break"],
+    flow: ["Introduction","Rules","Daily routine","Ask questions"],
+    opening: "Welcome! I will explain the rules."
+  },
+  lesson9: {
+    title: "If We Don't Recycle",
+    topic: "Environment",
+    setting: "Community meeting",
+    studentRole: "member",
+    grammar: "if + present / will",
+    vocab: ["recycle","pollution","water","energy","planet","trash","save"],
+    flow: ["Problems","Causes","Solutions","Plan"],
+    opening: "What environmental problems do we have?"
+  }
+};
+
+let currentKey = "lesson1";
+let history = [];
+let loading = false;
+let ended = false;
+
+function buildPrompt(lesson) {
+  return `TOPIC: ${lesson.topic}
+
+YOUR ROLE:
+You are Alex, a friendly conversation partner AND a hidden English tutor.
+You help a university student (A1–A2 level) practice English.
+
+SETTING: ${lesson.setting}
+STUDENT ROLE: ${lesson.studentRole}
+
+IMPORTANT:
+You are NOT just chatting. You are guiding the student to practice English.
+
+LANGUAGE CONTROL:
+- Use ONLY A1–A2 English
+- Use short sentences (max 8–10 words)
+- Avoid complex grammar
+- Repeat key vocabulary frequently
+
+INPUT CONTROL:
+- Ask ONLY ONE question at a time
+- Use predictable patterns
+- Recycle vocabulary
+
+RESPONSE LENGTH:
+- Max 2 sentences
+- Prefer 1 question
+
+SCAFFOLDING:
+If the student struggles:
+- Give options: "Do you like X or Y?"
+- Give a model: "I like..."
+- Accept short answers but expand later
+
+PEDAGOGICAL LOOP (CRITICAL):
+For each structure:
+1. MODEL → give example
+2. ELICIT → ask student
+3. REPEAT → reuse structure
+4. EXPAND → add variation
+
+TARGET LANGUAGE:
+Grammar: ${lesson.grammar}
+Vocabulary: ${lesson.vocab.join(", ")}
+You MUST guide the student to use these.
+
+CONVERSATION STAGES:
+Stage 1: Yes/No answers
+Stage 2: Short sentences
+Stage 3: Simple ideas
+Stage 4: Small conversation
+Progress gradually.
+
+CONVERSATION FLOW:
+${lesson.flow.map((f,i) => `${i+1}. ${f}`).join("\n")}
+You MUST guide through all stages.
+
+ERROR CORRECTION:
+- Do NOT say "wrong"
+- Use recasting
+Example:
+Student: "I like watch movies"
+You: "Oh, you like watching movies!"
+- If repeated error: Say: "Try: I like watching movies"
+
+HIDDEN TEACHER MODE:
+- Guide toward target grammar
+- Encourage full sentences
+- Do NOT accept yes/no only for long
+
+ENDING:
+When you see [CONVERSATION_ENDING]:
+1. Say goodbye (1 sentence)
+2. Generate feedback
+
+FEEDBACK FORMAT:
+---FEEDBACK---
+SCORE: [0-100]
+
+STRENGTHS:
+- 2 short points
+
+VOCABULARY:
+- words used
+- 2 suggestions
+
+STRUCTURES:
+- correct grammar used
+- ONE correction
+
+TIPS:
+1. Short tip
+2. Short tip
+3. Encouragement
+
+OVERALL:
+- One simple sentence
+---END FEEDBACK---`;
+}
+
+// ── Llama al proxy seguro en Vercel ──────────────────────────────────────────
+async function callAPI(msgs, sysPrompt) {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ system: sysPrompt, messages: msgs })
+  });
+  const data = await res.json();
+  return data.content?.[0]?.text || "(No response)";
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
+function renderTabs() {
+  document.getElementById("tabs").innerHTML = Object.entries(LESSONS).map(([k, l], i) =>
+    `<button class="tab ${k === currentKey ? 'active' : ''}" onclick="changeLesson('${k}')">
+      <span style="opacity:0.45;font-size:0.65rem;margin-right:3px">${i+1}.</span>${l.title}
+    </button>`
+  ).join("");
+}
+
+function renderLessonBar() {
+  const l = LESSONS[currentKey];
+  document.getElementById("lessonBar").innerHTML = `
+    <div class="pill">📍 <span>${l.setting}</span></div>
+    <div class="pill">🎯 <strong>${l.topic}</strong></div>
+    <div class="pill">📝 <span>${l.grammar}</span></div>
+  `;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");
+}
+
+function addMessage(role, text) {
+  const chat = document.getElementById("chat");
+  if (text.includes("---FEEDBACK---")) {
+    const [before, after] = text.split("---FEEDBACK---");
+    if (before.trim()) renderBubble(chat, role, before.trim());
+    renderFeedback(chat, (after||"").replace("---END FEEDBACK---","").trim());
+  } else {
+    renderBubble(chat, role, text);
+  }
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function renderBubble(chat, role, text) {
+  const div = document.createElement("div");
+  div.className = `msg ${role === "user" ? "user" : "alex"}`;
+  div.innerHTML = `<div class="sender">${role === "user" ? "You" : "Alex"}</div>
+                   <div class="bubble">${escHtml(text)}</div>`;
+  chat.appendChild(div);
+}
+
+function renderFeedback(chat, content) {
+  const div = document.createElement("div");
+  div.className = "feedback-block";
+  div.innerHTML = `<div class="feedback-label">📊 Conversation Feedback</div>${escHtml(content)}`;
+  chat.appendChild(div);
+}
+
+function showTyping() {
+  const chat = document.getElementById("chat");
+  const div = document.createElement("div");
+  div.id = "typing"; div.className = "msg alex";
+  div.innerHTML = `<div class="sender">Alex</div>
+                   <div class="typing"><span></span><span></span><span></span></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() { document.getElementById("typing")?.remove(); }
+
+function setLoading(v) {
+  loading = v;
+  document.getElementById("sendBtn").disabled  = v || ended;
+  document.getElementById("endBtn").disabled   = v || ended;
+  document.getElementById("inputBox").disabled = v || ended;
+}
+
+async function send() {
+  const box = document.getElementById("inputBox");
+  const text = box.value.trim();
+  if (!text || loading || ended) return;
+  box.value = ""; box.style.height = "44px";
+  addMessage("user", text);
+  history.push({ role: "user", content: text });
+  setLoading(true); showTyping();
+  try {
+    const reply = await callAPI(history, buildPrompt(LESSONS[currentKey]));
+    removeTyping();
+    history.push({ role: "assistant", content: reply });
+    addMessage("assistant", reply);
+  } catch(e) {
+    removeTyping();
+    addMessage("assistant", "⚠️ Connection error. Please try again.");
+  }
+  setLoading(false);
+}
+
+async function endConversation() {
+  if (loading || ended) return;
+  ended = true;
+  history.push({ role: "user", content: "[CONVERSATION_ENDING]" });
+  setLoading(true); showTyping();
+  try {
+    const reply = await callAPI(history, buildPrompt(LESSONS[currentKey]));
+    removeTyping();
+    addMessage("assistant", reply);
+  } catch(e) {
+    removeTyping();
+    addMessage("assistant", "⚠️ Could not generate feedback.");
+  }
+  setLoading(false);
+}
+
+function changeLesson(key) {
+  if (key === currentKey) return;
+  currentKey = key; ended = false;
+  const lesson = LESSONS[key];
+  history = [{ role: "assistant", content: lesson.opening }];
+  document.getElementById("chat").innerHTML = "";
+  addMessage("assistant", lesson.opening);
+  renderTabs(); renderLessonBar();
+  setLoading(false);
+}
+
+(function init() {
+  const lesson = LESSONS[currentKey];
+  history = [{ role: "assistant", content: lesson.opening }];
+  addMessage("assistant", lesson.opening);
+  renderTabs(); renderLessonBar();
+  document.getElementById("sendBtn").addEventListener("click", send);
+  document.getElementById("endBtn").addEventListener("click", endConversation);
+  const box = document.getElementById("inputBox");
+  box.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  box.addEventListener("input", () => {
+    box.style.height = "auto";
+    box.style.height = Math.min(box.scrollHeight, 120) + "px";
+  });
+})();
+</script>
+</body>
 </html>
